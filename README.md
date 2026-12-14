@@ -1,4 +1,4 @@
-# Hydraulic Network Simulation (C++)
+# Pipe Network Flow Solver (C++)
 
 [![build-and-test](https://github.com/yingzixu233/Hydraulic-Network-Simulation/actions/workflows/build.yml/badge.svg)](https://github.com/yingzixu233/Hydraulic-Network-Simulation/actions/workflows/build.yml)
 
