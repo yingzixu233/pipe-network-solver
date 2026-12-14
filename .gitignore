@@ -1,0 +1,11 @@
+build/
+build-*/
+fluxes.csv
+testinput.txt
+pipedata.txt.bak
+__pycache__/
+.vs/
+.vscode/
+.idea/
+out/
+CMakeSettings.json

@@ -1,0 +1,38 @@
+name: build-and-test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Unit tests
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Solve the example network
+        shell: bash
+        run: |
+          exe=build/bin/main
+          [ -f build/bin/Release/main.exe ] && exe=build/bin/Release/main.exe
+          "$exe" data/pipedata.txt fluxes.csv
+          cat fluxes.csv
+
+      - name: Plot and check mass balance
+        if: runner.os == 'Linux'
+        run: |
+          python3 -m pip install matplotlib
+          python3 scripts/plot_network.py data/pipedata.txt fluxes.csv /tmp/network.png

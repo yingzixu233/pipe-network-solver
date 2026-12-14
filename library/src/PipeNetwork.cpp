@@ -7,6 +7,8 @@
 #include <vector>
 #include <cmath>
 #include <iomanip>
+#include <stdexcept>
+#include <string>
 
 #include "linalg.hpp"
 
@@ -16,13 +18,20 @@ namespace cie
 {
 	namespace pipenetwork
 	{
-			PipeNetwork::PipeNetwork(const std::string& filename) :
-				filename_(filename)
+			PipeNetwork::PipeNetwork(const std::string& filename, bool verbose) :
+				filename_(filename), verbose_(verbose)
 			{ }
 
 			std::vector <double> PipeNetwork::computeFluxes() const
 			{
 				std::ifstream infile(filename_);
+				if (!infile)
+				{
+					throw std::runtime_error("Cannot open pipe network file: " + filename_);
+				}
+
+				// all progress output goes to `out`, which discards it unless verbose_ is set
+				std::ostream out(verbose_ ? std::cout.rdbuf() : nullptr);
 
 				int numberofNodes;
 				infile >> numberofNodes;
@@ -30,15 +39,15 @@ namespace cie
 				infile >> numberofTubes;
 
 
-				std::cout << "numberofNodes: " << numberofNodes << std::endl << std::endl;
-				std::cout << "numberofTubes: " << numberofTubes << std::endl << std::endl;
+				out << "numberofNodes: " << numberofNodes << std::endl << std::endl;
+				out << "numberofTubes: " << numberofTubes << std::endl << std::endl;
 
 
 				std::vector<Node> Nodedata;
 				std::vector<Tube> Tubedata;
 
 
-				std::cout << "Nodedata:" << std::endl << std::endl;
+				out << "Nodedata:" << std::endl << std::endl;
 				Nodedata.reserve(numberofNodes);
 
 				for (int i = 0; i < numberofNodes; ++i)
@@ -53,19 +62,19 @@ namespace cie
 
 					Nodedata.push_back(Node(x, y, flow, i));
 
-					std::cout << std::setw(10) << " Node id: ";
-					std::cout << std::setw(5) << i;
-					std::cout << std::setw(10)<< std::setw(15) << " X coordinate: ";
-					std::cout << std::setw(5) << x;
-					std::cout << std::setw(10) << " Y coordinate:  ";
-					std::cout << std::setw(5) << y;
-					std::cout << std::setw(10) << " Flow value: ";
-					std::cout << std::setw(5) << flow;
+					out << std::setw(10) << " Node id: ";
+					out << std::setw(5) << i;
+					out << std::setw(10)<< std::setw(15) << " X coordinate: ";
+					out << std::setw(5) << x;
+					out << std::setw(10) << " Y coordinate:  ";
+					out << std::setw(5) << y;
+					out << std::setw(10) << " Flow value: ";
+					out << std::setw(5) << flow;
 
-					std::cout << std::endl << std::endl;
+					out << std::endl << std::endl;
 				}
 
-				std::cout << "Tubedata:" << std::endl << std::endl;
+				out << "Tubedata:" << std::endl << std::endl;
 				Tubedata.reserve(numberofTubes);
 				for (int i = 0; i < numberofTubes; ++i)
 				{
@@ -82,22 +91,22 @@ namespace cie
 
 					Tubedata.push_back(Tube(node1, node2, diameter));
 
-					std::cout << std::setw(10) << " Node1: ";
-					std::cout << std::setw(5) << node1->id();
-					std::cout << std::setw(10) << " Node2: ";
-					std::cout << std::setw(5) << node2->id();
-					std::cout << std::setw(10) << " Diameter: ";
-					std::cout << std::setw(5) << diameter;
+					out << std::setw(10) << " Node1: ";
+					out << std::setw(5) << node1->id();
+					out << std::setw(10) << " Node2: ";
+					out << std::setw(5) << node2->id();
+					out << std::setw(10) << " Diameter: ";
+					out << std::setw(5) << diameter;
 
-					std::cout << std::endl << std::endl;
+					out << std::endl << std::endl;
 				}
 				// input data from the file
 
 
 				linalg::Matrix	B;
 				B = cie::linalg::Matrix(numberofNodes, numberofNodes, 0);
-				std::cout << "The size of zero-initialized permeability Matrix B: ";
-				std::cout << B.size1() << " x " << B.size2() << std::endl << std::endl;
+				out << "The size of zero-initialized permeability Matrix B: ";
+				out << B.size1() << " x " << B.size2() << std::endl << std::endl;
 				//create zero-initialized permeability matrix
 
 				for (int i = 0;i < numberofTubes;i++)
@@ -120,12 +129,12 @@ namespace cie
 				}
 				// 1. Set uo permeablity matrix B
 
-				std::cout << "The permeability Matrix B: " << std::endl << std::endl;
+				out << "The permeability Matrix B: " << std::endl << std::endl;
 				for (int i = 0; i < numberofNodes;++i)
 				{
 					for (int j = 0;j < numberofNodes; ++j)
-						std::cout << std::setw(10) << B(i, j) ;
-					std::cout << std::endl << std::endl;
+						out << std::setw(10) << B(i, j) ;
+					out << std::endl << std::endl;
 				}
 				//Output permeablity matrix B
 
@@ -136,12 +145,12 @@ namespace cie
 				}
 				//2. create load vector Q
 
-				std::cout << "The load vector Q: " << std::endl << std::endl;
+				out << "The load vector Q: " << std::endl << std::endl;
 				for (int i = 0; i < numberofNodes; ++i)
 				{
-					std::cout << std::setw(10) << Q.at(i) ;
+					out << std::setw(10) << Q.at(i) ;
 				}
-				std::cout << std::endl << std::endl;
+				out << std::endl << std::endl;
 				//Output load vector Q
 
 				for (int i = 0; i < numberofNodes; ++i)
@@ -153,29 +162,29 @@ namespace cie
 				Q[0] = 0;
 				//3. Impose boundary condition
 
-				std::cout << "The permeability Matrix B wth boundary condition:: " << std::endl << std::endl;
+				out << "The permeability Matrix B wth boundary condition:: " << std::endl << std::endl;
 				for (int i = 0; i < numberofNodes;++i)
 				{
 					for (int j = 0;j < numberofNodes; ++j)
-						std::cout << std::setw(10) << B(i, j) ;
-					std::cout << std::endl << std::endl;
+						out << std::setw(10) << B(i, j) ;
+					out << std::endl << std::endl;
 				}
 
-				std::cout << "The load vector Q wth boundary condition: " << std::endl << std::endl;
+				out << "The load vector Q wth boundary condition: " << std::endl << std::endl;
 				for (int i = 0; i < numberofNodes; ++i)
 				{
-					std::cout << std::setw(10) << Q.at(i);
+					out << std::setw(10) << Q.at(i);
 				}
-				std::cout << std::endl << std::endl;
+				out << std::endl << std::endl;
 				//Output B and Q with boundary condition
 
 				std::vector<double> h = linalg::solve(B, Q);
 				//4. Solve linear equation system to get head vector h
 
-				std::cout << "The head vector h: " << std::endl << std::endl;
+				out << "The head vector h: " << std::endl << std::endl;
 				for (int i = 0; i < numberofNodes; ++i)
 				{
-					std::cout << std::setw(10) << h.at(i) ;
+					out << std::setw(10) << h.at(i) ;
 				}
 				//Output head vector h
 
@@ -184,7 +193,7 @@ namespace cie
 				{
 					q[i] = 0;
 				}
-				std::cout << std::endl << std::endl;
+				out << std::endl << std::endl;
 				// Create zero-initialized vector of fluxes q 
 
 				for (int i = 0; i < numberofTubes; ++i)
@@ -206,10 +215,10 @@ namespace cie
 					//Postprocess fluxes
 				}
 				
-				std::cout << "The fluxes q: " << std::endl << std::endl;
+				out << "The fluxes q: " << std::endl << std::endl;
 				for (int i = 0; i < numberofTubes; ++i)
 				{
-					std::cout << std::setw(10) << q[i];
+					out << std::setw(10) << q[i];
 				}
 				//Output fluxes q 
 				
